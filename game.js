@@ -70,7 +70,7 @@ for(let k=0;k<5;k++)box(.68-k*.08,.07,.11,black,body,0,1.97-k*.12,-.5);
 for(let k=0;k<8;k++){const bead=ball(.075,k%2?bone:brass,head,Math.sin(k*2.4)*.55,-.55-rand(k+90)*.5,.3+Math.cos(k*2.4)*.48);bead.scale.y=.6}
 for(let k=0;k<5;k++){const trophy=cyl(0,.07,.24,bone,body,-.62+k*.09,1.05+k*.06,-.45,5);trophy.rotation.z=.35}
 const blades=[];body.traverse(o=>{if(o.isMesh)blades.push({mesh:o,material:o.material})});
-const enemies=[],effects=[],projectiles=[];let health=100,energy=100,kills=0,wave=0,active=false,paused=true,dead=false,weapon=0,vision=0,cloaked=false,attackCd=0,dodgeCd=0,jumpV=0,grounded=true,hurtCd=0,spawnTimer=0,clock=new THREE.Clock(),elapsed=0,shake=0,attackAnim=0,attackStyle=0,combo=0,attackLength=.58;
+const enemies=[],effects=[],projectiles=[];let health=100,energy=100,kills=0,wave=0,active=false,paused=true,dead=false,weapon=0,vision=0,cloaked=false,attackCd=0,dodgeCd=0,jumpV=0,grounded=true,hurtCd=0,spawnTimer=0,clock=new THREE.Clock(),elapsed=0,shake=0,attackAnim=0,attackStyle=0,combo=0,attackLength=.58,attackResolved=true,attackDamage=47,attackWindow=.27;const corpses=[];
 const keys={},joy={x:0,y:0},look={dx:0,dy:0};let yaw=0,pitch=.24;const vel=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3();
 const weaponNames=['WRIST BLADES','PLASMA CASTER','SMART DISC'];const visionNames=['NORMAL VISION','THERMAL VISION','TECH VISION'];
 function enemyModel(type){
@@ -100,16 +100,49 @@ function enemyModel(type){
  const stinger=cyl(0,.16,.55,claw,tail,0,-.1,1.3,5);stinger.rotation.x=Math.PI/2;
  root.userData={limbs,beast,skull,jaw,tail};return root;
 }
-function spawnEnemy(){if(enemies.length>=16)return;let a=rand(elapsed*19+enemies.length*7)*Math.PI*2,r=27+rand(elapsed*7)*13,type=wave>2&&Math.random()<.3?2:Math.random()<.45?1:0;let e={group:enemyModel(type),hp:type===2?140:type===1?85:65,max:type===2?140:type===1?85:65,speed:type===2?2.2:type===1?4:3,attack:Math.random(),stride:Math.random()*6,hit:0,type};e.group.position.set(avatar.position.x+Math.cos(a)*r,0,avatar.position.z+Math.sin(a)*r);scene.add(e.group);enemies.push(e)}
+function spawnEnemy(){if(enemies.length>=16)return;let a=rand(elapsed*19+enemies.length*7)*Math.PI*2,r=27+rand(elapsed*7)*13,type=wave>2&&Math.random()<.3?2:Math.random()<.45?1:0;let e={group:enemyModel(type),hp:type===2?140:type===1?85:65,max:type===2?140:type===1?85:65,speed:type===2?2.2:type===1?4:3,attack:Math.random(),stride:Math.random()*6,hit:0,stagger:0,type};e.group.position.set(avatar.position.x+Math.cos(a)*r,0,avatar.position.z+Math.sin(a)*r);scene.add(e.group);enemies.push(e)}
 function pulse(text){$('message').textContent=text;$('message').style.opacity='1';clearTimeout(pulse.t);pulse.t=setTimeout(()=>$('message').style.opacity='0',1800)}
 function setWeapon(i){weapon=(i+3)%3;$('weaponName').textContent=weaponNames[weapon];$('weaponHint').textContent=['LMB / ATTACK · CLOSE COMBAT','LMB / ATTACK · 20 ENERGY','LMB / ATTACK · 28 ENERGY'][weapon];pulse(weaponNames[weapon])}
 function setVision(){vision=(vision+1)%3;$('visionLabel').textContent=visionNames[vision];pulse(visionNames[vision]);if(vision===0){scene.fog.color.set(0x0b1111);renderer.toneMappingExposure=1.4}else if(vision===1){scene.fog.color.set(0x1d0b0b);renderer.toneMappingExposure=1.85}else{scene.fog.color.set(0x071d16);renderer.toneMappingExposure=1.65}}
 function setCloak(){if(!cloaked&&energy<10){pulse('INSUFFICIENT BIO-ENERGY');return}cloaked=!cloaked;pulse(cloaked?'CLOAK ENGAGED':'CLOAK DISENGAGED');$('cloakLabel').textContent=cloaked?'CLOAK ACTIVE':'CLOAK READY';body.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=cloaked;o.material.opacity=cloaked?.23:1;o.material.depthWrite=!cloaked}})}
 function effect(pos,color,size=1){let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.13*size,0),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.copy(pos);scene.add(m);effects.push({mesh:m,time:.45+Math.random()*.3,life:.6,v:new THREE.Vector3((Math.random()-.5)*4,Math.random()*5,(Math.random()-.5)*4)})}
-function damageEnemy(e,amount){e.hp-=amount;e.hit=.2;for(let i=0;i<6;i++)effect(e.group.position.clone().add(new THREE.Vector3((Math.random()-.5)*.9,1+Math.random(),(Math.random()-.5)*.8)),0x83ef63,.8);if(e.hp<=0){scene.remove(e.group);enemies.splice(enemies.indexOf(e),1);kills++;health=Math.min(100,health+5);energy=Math.min(100,energy+8);pulse('TROPHY CLAIMED +1');shake=.2;$('kills').textContent='TROPHIES '+String(kills).padStart(3,'0')}}
-function attack(){if(paused||dead||attackCd>0)return;
-if(weapon===0){attackCd=.56;attackAnim=attackLength=.56;attackStyle=combo++%3;body.rotation.z=-.2;const dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));let hits=0;for(const e of [...enemies]){const d=e.group.position.clone().sub(avatar.position);if(d.length()<3.7&&d.normalize().dot(dir)>.18){damageEnemy(e,cloaked?110:47);hits++}}if(hits)shake=.09;else for(let i=0;i<3;i++)effect(avatar.position.clone().add(new THREE.Vector3(Math.sin(yaw)*2,1.7,-Math.cos(yaw)*2)),0xb6dee0,.5)}
-else{const cost=weapon===1?20:28;if(energy<cost){pulse('ENERGY DEPLETED');return}energy-=cost;attackCd=weapon===1?.7:1.1;attackAnim=attackLength=attackCd;attackStyle=weapon===1?3:4;const origin=avatar.position.clone().add(new THREE.Vector3(Math.sin(yaw)*.8,2.8,-Math.cos(yaw)*.8));const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));let target=null,best=18;for(const e of enemies){const d=e.group.position.clone().sub(avatar.position);const distance=d.length();const aim=d.clone().normalize().dot(new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)));if(aim>.5&&distance<best){best=distance;target=e}}if(target)dir.copy(target.group.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin).normalize());const mesh=weapon===1?ball(.23,glow):new THREE.Mesh(new THREE.TorusGeometry(.42,.08,5,8),steel);mesh.position.copy(origin);scene.add(mesh);projectiles.push({mesh,dir,speed:weapon===1?34:27,life:2.4,damage:weapon===1?80:115,disc:weapon===2});for(let i=0;i<7;i++)effect(origin,weapon===1?0x8cfbaa:0xc4d7d6,.5);shake=.12}}
+function damageEnemy(e,amount){e.hp-=amount;e.hit=.34;e.stagger=.3;for(let i=0;i<6;i++)effect(e.group.position.clone().add(new THREE.Vector3((Math.random()-.5)*.9,1+Math.random(),(Math.random()-.5)*.8)),0x83ef63,.8);if(e.hp<=0){enemies.splice(enemies.indexOf(e),1);e.dead=true;e.corpseTime=2.8;e.deathRotation=(Math.random()>.5?1:-1)*1.3;corpses.push(e);kills++;health=Math.min(100,health+5);energy=Math.min(100,energy+8);pulse('TROPHY CLAIMED +1');shake=.2;$('kills').textContent='TROPHIES '+String(kills).padStart(3,'0')}}
+function meleeImpact(){
+ const dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));let hits=0;
+ for(const e of [...enemies]){
+  const d=e.group.position.clone().sub(avatar.position),range=d.length();
+  if(range<3.5&&d.normalize().dot(dir)>.05){damageEnemy(e,cloaked?115:attackDamage);hits++}
+ }
+ // Metal sweep appears in front of the hunter at the actual impact moment.
+ const arc=new THREE.Group();arc.position.copy(avatar.position);arc.rotation.y=yaw;scene.add(arc);
+ for(let i=0;i<9;i++){
+  const a=-1.15+i*.28;const p=ball(.12+i*.007,trim,arc,Math.sin(a)*2.3,1.35+Math.cos(a)*.95,-Math.cos(a)*2.4,5);
+  p.scale.set(.3,1.9,.3);
+  effects.push({mesh:p,time:.25,life:.25,v:new THREE.Vector3(0,0,0),arc});
+ }
+ if(hits){shake=.24;energy=Math.min(100,energy+4)}
+ else shake=.07;
+}
+function attack(){
+ if(paused||dead||attackCd>0)return;
+ if(weapon===0){
+  attackCd=.7;attackAnim=attackLength=.7;attackWindow=.43;attackResolved=false;
+  attackStyle=combo++%3;attackDamage=attackStyle===2?72:51;
+ }else{
+  const cost=weapon===1?20:28;if(energy<cost){pulse('ENERGY DEPLETED');return}
+  energy-=cost;attackCd=weapon===1?.8:1.05;attackAnim=attackLength=attackCd;attackStyle=weapon===1?3:4;
+  const origin=avatar.position.clone().add(new THREE.Vector3(Math.sin(yaw)*.8,2.8,-Math.cos(yaw)*.8));
+  const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+  let target=null,best=18;
+  for(const e of enemies){const d=e.group.position.clone().sub(avatar.position);const dist=d.length();const aim=d.clone().normalize().dot(new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)));if(aim>.5&&dist<best){best=dist;target=e}}
+  if(target)dir.copy(target.group.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin).normalize());
+  const mesh=weapon===1?ball(.23,glow):new THREE.Mesh(new THREE.TorusGeometry(.42,.08,5,8),steel);
+  mesh.position.copy(origin);scene.add(mesh);
+  projectiles.push({mesh,dir,speed:weapon===1?34:27,life:2.4,damage:weapon===1?80:115,disc:weapon===2});
+  for(let i=0;i<7;i++)effect(origin,weapon===1?0x8cfbaa:0xc4d7d6,.5);
+  shake=.12;
+ }
+}
 function jump(){if(paused||!grounded)return;jumpV=7.4;grounded=false}
 function dodge(){if(paused||dodgeCd>0)return;dodgeCd=1.4;const horizontal=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const side=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));vel.addScaledVector(keys.KeyA||joy.x<-.3?side.clone().negate():keys.KeyD||joy.x>.3?side:horizontal,11);pulse('EVASIVE MANEUVER')}
 function action(a){if(a==='attack')attack();if(a==='weapon')setWeapon(weapon+1);if(a==='cloak')setCloak();if(a==='vision')setVision();if(a==='jump')jump();if(a==='dodge')dodge()}
@@ -136,12 +169,14 @@ const lz=$('lookZone');let last=null;lz.addEventListener('pointerdown',e=>{last=
 document.querySelectorAll('[data-action]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();action(b.dataset.action==='clo ak'?'cloak':b.dataset.action)})})}
 setupTouch();
 function updateHud(){const h=Math.max(0,Math.ceil(health)),en=Math.max(0,Math.ceil(energy));$('healthBar').style.width=h+'%';$('energyBar').style.width=en+'%';$('healthText').textContent=h+'%';$('energyText').textContent=en+'%';$('wave').textContent='WAVE '+String(wave).padStart(2,'0')+' · HOSTILES '+enemies.length;$('year').textContent=String(Math.min(200,1+Math.floor(kills/12))).padStart(3,'0');$('cloakLabel').style.color=cloaked?'#e8b481':'#a2dbb5';}
-function reset(){for(const e of enemies)scene.remove(e.group);enemies.length=0;for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;for(const f of effects)scene.remove(f.mesh);effects.length=0;avatar.position.set(0,0,0);health=100;energy=100;kills=0;wave=1;spawnTimer=0;attackAnim=0;combo=0;cloaked=false;body.traverse(o=>{if(o.isMesh){o.material.transparent=false;o.material.opacity=1;o.material.depthWrite=true}});vision=0;scene.fog.color.set(0x0b1111);renderer.toneMappingExposure=1.4;setWeapon(0);$('kills').textContent='TROPHIES 000';yaw=0;pitch=.24;elapsed=0;dead=false;active=true;paused=false;$('menu').classList.remove('visible');$('dead').classList.remove('visible');for(let i=0;i<4;i++)spawnEnemy();pulse('THE HUNT BEGINS')}
+function reset(){for(const e of enemies)scene.remove(e.group);enemies.length=0;for(const e of corpses)scene.remove(e.group);corpses.length=0;for(const p of projectiles)scene.remove(p.mesh);projectiles.length=0;for(const f of effects)scene.remove(f.mesh);effects.length=0;avatar.position.set(0,0,0);health=100;energy=100;kills=0;wave=1;spawnTimer=0;attackAnim=0;attackResolved=true;combo=0;cloaked=false;body.traverse(o=>{if(o.isMesh){o.material.transparent=false;o.material.opacity=1;o.material.depthWrite=true}});vision=0;scene.fog.color.set(0x0b1111);renderer.toneMappingExposure=1.4;setWeapon(0);$('kills').textContent='TROPHIES 000';yaw=0;pitch=.24;elapsed=0;dead=false;active=true;paused=false;$('menu').classList.remove('visible');$('dead').classList.remove('visible');for(let i=0;i<4;i++)spawnEnemy();pulse('THE HUNT BEGINS')}
 function togglePause(){if(!active||dead)return;paused=!paused;$('menu').classList.toggle('visible',paused);$('startBtn').innerHTML=paused?'RESUME THE HUNT <span>↗</span>':'BEGIN THE HUNT <span>↗</span>';if(paused&&document.pointerLockElement)document.exitPointerLock?.()}
 $('startBtn').onclick=()=>{if(!active||dead)reset();else togglePause()};$('restartBtn').onclick=reset;$('pauseBtn').onclick=togglePause;
 function die(){dead=true;paused=true;active=false;$('dead').classList.add('visible');$('deathStats').textContent='TROPHIES CLAIMED: '+kills+'  ·  EXILE YEAR: '+Math.min(200,1+Math.floor(kills/12));if(document.pointerLockElement)document.exitPointerLock?.()}
 const up=new THREE.Vector3(0,1,0);
-function update(dt){elapsed+=dt;attackCd=Math.max(0,attackCd-dt);attackAnim=Math.max(0,attackAnim-dt);dodgeCd=Math.max(0,dodgeCd-dt);hurtCd=Math.max(0,hurtCd-dt);shake=Math.max(0,shake-dt*2);
+function update(dt){elapsed+=dt;attackCd=Math.max(0,attackCd-dt);attackAnim=Math.max(0,attackAnim-dt);
+if(weapon===0&&!attackResolved&&attackAnim>0&&attackAnim<=attackWindow){attackResolved=true;meleeImpact()}
+dodgeCd=Math.max(0,dodgeCd-dt);hurtCd=Math.max(0,hurtCd-dt);shake=Math.max(0,shake-dt*2);
 forward.set(Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,Math.sin(yaw));
 let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let mz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;const move=new THREE.Vector3().addScaledVector(right,mx).addScaledVector(forward,mz);if(move.length()>1)move.normalize();
 let speed=cloaked?4.5:6.5;if(keys.ControlLeft)speed=3.2;vel.x=THREE.MathUtils.damp(vel.x,move.x*speed,8,dt);vel.z=THREE.MathUtils.damp(vel.z,move.z*speed,8,dt);avatar.position.addScaledVector(vel,dt);vel.y-=20*dt;avatar.position.y+=vel.y*dt;if(avatar.position.y<=0){avatar.position.y=0;vel.y=0;grounded=true;jumpV=0}else grounded=false;if(jumpV){vel.y=jumpV;jumpV=0}avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-110,110);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-110,110);
@@ -169,11 +204,11 @@ if(attackAnim>0){
  }
 }else{body.rotation.x=THREE.MathUtils.damp(body.rotation.x,0,8,dt);head.rotation.x=THREE.MathUtils.damp(head.rotation.x,0,8,dt)}
 if(cloaked){energy-=dt*9;if(energy<=0){energy=0;setCloak()}}else energy=Math.min(100,energy+dt*6.5);
-const camTarget=avatar.position.clone().add(new THREE.Vector3(0,2.1,0));
-const camPos=camTarget.clone().addScaledVector(forward,-Math.cos(pitch)*6.3).add(new THREE.Vector3(0,2.1+Math.sin(pitch)*6.3,0)).addScaledVector(right,1.05);
+const camTarget=avatar.position.clone().add(new THREE.Vector3(0,2.0,0));
+const camPos=camTarget.clone().addScaledVector(forward,-Math.cos(pitch)*4.75).add(new THREE.Vector3(0,1.6+Math.sin(pitch)*4.75,0)).addScaledVector(right,.7);
 camPos.x+=(Math.random()-.5)*shake;camPos.y+=(Math.random()-.5)*shake;
-camera.position.lerp(camPos,1-Math.exp(-dt*13));camera.lookAt(camTarget.clone().addScaledVector(forward,4.6));
-for(const e of [...enemies]){e.attack-=dt;e.hit=Math.max(0,e.hit-dt);const d=avatar.position.clone().sub(e.group.position),range=d.length();e.group.rotation.y=Math.atan2(d.x,-d.z);const aware=!cloaked||range<6;if(aware&&range>1.9){const v=d.normalize().multiplyScalar(e.speed*dt*(e.hit? .3:1));e.group.position.add(v)}if(range<2.3&&e.attack<=0&&!cloaked){e.attack=1.3+Math.random()*.5;if(hurtCd<=0){health-=e.type===2?19:12;hurtCd=.42;shake=.38;for(let i=0;i<5;i++)effect(avatar.position.clone().add(new THREE.Vector3(0,1.7,0)),0x9fe47e,.5);if(health<=0){health=0;die();return}}}e.stride+=dt*e.speed*5;
+camera.position.lerp(camPos,1-Math.exp(-dt*13));camera.lookAt(camTarget.clone().addScaledVector(forward,4.1));
+for(const e of [...enemies]){e.attack-=dt;e.hit=Math.max(0,e.hit-dt);e.stagger=Math.max(0,e.stagger-dt);const d=avatar.position.clone().sub(e.group.position),range=d.length();e.group.rotation.y=Math.atan2(d.x,-d.z);const aware=!cloaked||range<6;if(aware&&range>1.9&&e.stagger<=0){const v=d.normalize().multiplyScalar(e.speed*dt*(e.hit? .3:1));e.group.position.add(v)}if(range<2.3&&e.attack<=0&&!cloaked){e.attack=1.3+Math.random()*.5;if(hurtCd<=0){health-=e.type===2?19:12;hurtCd=.42;shake=.38;for(let i=0;i<5;i++)effect(avatar.position.clone().add(new THREE.Vector3(0,1.7,0)),0x9fe47e,.5);if(health<=0){health=0;die();return}}}e.stride+=dt*e.speed*5;
  const rig=e.group.userData,moving=aware&&range>1.9;
  for(const {leg,side,front} of rig.limbs){
   const phase=e.stride+(side*front>0?0:Math.PI);
@@ -181,16 +216,17 @@ for(const e of [...enemies]){e.attack-=dt;e.hit=Math.max(0,e.hit-dt);const d=ava
   leg.rotation.z=side*(.08+.08*Math.cos(phase));
  }
  rig.beast.position.y=moving?Math.sin(e.stride*2)*.03:Math.sin(elapsed*2+e.stride)*.02;
- rig.beast.rotation.z=moving?Math.sin(e.stride)*.075:0;
+ rig.beast.rotation.z=(moving?Math.sin(e.stride)*.075:0)+(e.stagger>0?.3*Math.sin(e.stagger*18):0);
  rig.skull.rotation.x=moving?.1+Math.sin(e.stride)*.06:Math.sin(elapsed*2)*.05;
  rig.tail.rotation.y=Math.sin(elapsed*3+e.stride)*.3;
  const lunging=range<2.4&&e.attack>.85&&!cloaked;
  rig.jaw.rotation.x=lunging?-.52:Math.sin(elapsed*2)*.06;
- if(lunging){rig.skull.rotation.x-=.32;rig.beast.position.z=-.2*Math.sin((e.attack-.85)*Math.PI)}
+ if(lunging){rig.skull.rotation.x-=.32;rig.beast.position.z=-.36*Math.sin((e.attack-.85)*Math.PI)}
  else rig.beast.position.z=0;
  e.group.scale.setScalar(e.hit?1+e.hit*.3:1)}
 for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.life-=dt;p.mesh.position.addScaledVector(p.dir,p.speed*dt);if(p.disc){p.mesh.rotation.y+=dt*25;p.mesh.rotation.x+=dt*4}let hit=null;for(const e of enemies)if(p.mesh.position.distanceTo(e.group.position.clone().add(new THREE.Vector3(0,1,0)))<1.3){hit=e;break}if(hit){damageEnemy(hit,p.damage);p.life=0;shake=.22;for(let q=0;q<7;q++)effect(p.mesh.position,0x91f8a9,1.2)}if(p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}}
-for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.time-=dt;e.mesh.position.addScaledVector(e.v,dt);e.v.y-=9*dt;e.mesh.material.opacity=Math.max(0,e.time/e.life);if(e.time<=0){scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();effects.splice(i,1)}}
+for(let i=corpses.length-1;i>=0;i--){const e=corpses[i];e.corpseTime-=dt;e.group.rotation.z=THREE.MathUtils.damp(e.group.rotation.z,e.deathRotation,5,dt);e.group.position.y=Math.max(-.6,e.group.position.y-dt*.65);e.group.scale.multiplyScalar(1-dt*.06);if(e.corpseTime<=0){scene.remove(e.group);corpses.splice(i,1)}}
+for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.time-=dt;e.mesh.position.addScaledVector(e.v,dt);e.v.y-=9*dt;e.mesh.material.opacity=Math.max(0,e.time/e.life);if(e.time<=0){if(e.arc&&e.arc.parent)e.arc.parent.remove(e.arc);else scene.remove(e.mesh);e.mesh.geometry.dispose();if(e.mesh.material!==trim)e.mesh.material.dispose();effects.splice(i,1)}}
 spawnTimer-=dt;if(spawnTimer<=0&&enemies.length<Math.min(4+wave*2,14)){spawnEnemy();spawnTimer=Math.max(.8,4-wave*.15)}if(kills>=wave*7){wave++;health=Math.min(100,health+25);energy=100;pulse('WAVE '+String(wave).padStart(2,'0')+' · HUNT INTENSIFIES')}updateHud()}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.045);if(!paused&&!dead)update(dt);renderer.render(scene,camera)}loop();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
