@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0c0b"><title>PREDATOR: EXILE | Fan Prototype</title><link rel="stylesheet" href="./style.css"></head>
+<body><div id="game"></div><div class="scanlines"></div>
+<div id="hud">
+  <div class="topbar"><div class="brand"><span class="glyph">ᚷ</span><div><b>PREDATOR <em>EXILE</em></b><small>THE FORSAKEN HUNT · YEAR <span id="year">001</span> / 200</small></div></div><div class="topright"><span id="fps"></span><button id="pauseBtn" aria-label="Pause">Ⅱ</button></div></div>
+  <div class="status"><div class="stat-title">VITAL SIGNS <span id="healthText">100%</span></div><div class="bar"><i id="healthBar"></i></div><div class="stat-title energy">BIO-ENERGY <span id="energyText">100%</span></div><div class="bar energybar"><i id="energyBar"></i></div></div>
+  <div class="objective"><small>THE EXILE PROTOCOL</small><strong id="objective">SURVIVE THE HUNT</strong><span id="wave">WAVE 01 · HOSTILES 0</span></div>
+  <div class="crosshair" id="crosshair"><span></span></div><div class="bottom"><div class="weapon"><small>ACTIVE WEAPON</small><strong id="weaponName">WRIST BLADES</strong><span id="weaponHint">LMB / ATTACK · CLOSE COMBAT</span></div><div class="abilities"><span id="cloakLabel">CLOAK READY</span><span id="visionLabel">NORMAL VISION</span><span id="kills">TROPHIES 000</span></div></div>
+  <div id="message"></div><div class="vignette"></div>
+</div>
+<div id="mobile">
+  <div id="stickZone"><div id="stick"><div id="nub"></div></div></div>
+  <div id="lookZone"></div>
+  <div class="mobileActions"><button data-action="jump" class="small">JUMP</button><button data-action="dodge" class="small">DODGE</button><button data-action="attack" class="attack">ATTACK</button><button data-action="weapon">WEAPON</button><button data-action="clo ak" id="touchCloak">CLOAK</button><button data-action="vision">VISION</button></div>
+</div>
+<div id="menu" class="visible"><div class="menuInner"><div class="menuRune">ᚷ</div><p class="eyebrow">A FAN-MADE HUNTING EXPERIENCE</p><h1>PREDATOR <span>EXILE</span></h1><p class="tagline">STRIPPED OF HONOR. BANISHED TO A DEAD WORLD.<br> TWO CENTURIES TO EARN THE RIGHT TO RETURN.</p><p class="lore">A lone Yautja hunter awakens on a hostile planet. Kill. Adapt. Collect trophies. Survive the punishment.</p><button id="startBtn" class="mainBtn">BEGIN THE HUNT <span>↗</span></button><div class="controls"><div><b>PC</b><p>WASD move · Mouse aim · Click attack · 1/2/3 weapons · C cloak · V vision · Space jump · Shift dodge · Esc pause</p></div><div><b>MOBILE</b><p>Left stick move · Drag right side to look · On-screen combat and technology controls</p></div></div><p class="disclaimer">UNOFFICIAL NON-COMMERCIAL FAN PROTOTYPE · NO AFFILIATION WITH RIGHTS HOLDERS</p></div></div>
+<div id="dead" class="overlay"><div class="menuInner"><p class="eyebrow">THE HUNT HAS ENDED</p><h1>FALLEN <span>HUNTER</span></h1><p id="deathStats"></p><button class="mainBtn" id="restartBtn">HUNT AGAIN ↗</button></div></div>
+<script type="module" src="./game.js"></script></body></html>
