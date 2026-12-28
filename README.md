@@ -14,7 +14,7 @@ Then visit http://localhost:8000 . The game imports Three.js as an ES module fro
 | Action | Desktop | Mobile |
 |---|---|---|
 | Movement | WASD / arrow keys | Left virtual joystick |
-| Look | Mouse (pointer lock on attack) | Drag right side |
+| Look | Trackpad two-finger swipe, or click-drag on the game | Drag right side |
 | Attack | Left mouse or F | ATTACK |
 | Weapon swap | 1, 2, 3 | WEAPON |
 | Cloak | C | CLOAK |
@@ -25,9 +25,9 @@ Then visit http://localhost:8000 . The game imports Three.js as an ES module fro
 
 ## Systems included
 - Third-person follow camera and procedural armored hunter with biomask, mandibles, dreadlocks, wrist blades, shoulder plasma caster, gauntlet, armor, and dangling trophies.
-- Action movement with animated arms and legs, jump, dodge impulse, melee, auto-targeted plasma and spinning disc projectiles.
+- Action movement with articulated legs, three procedural full-arm melee swing variations, attack windup/follow-through, jump, dodge impulse, melee, auto-targeted plasma and spinning disc projectiles.
 - Toggleable energy-draining cloaking; normal, thermal-tinted, and tech-tinted vision.
-- Three types of hostile creatures with pursuit, melee damage, health and trophy rewards.
+- Three types of articulated quadruped creatures with alternating leg gait, head movement, mouth strikes, tail movement, pursuit, melee damage, health and trophy rewards.
 - Alien wilderness, rock spires, dead trees, ancient structures, fog and cinematic lighting.
 - Increasing enemy waves; trophy progression displayed as exile years.
 - Desktop mouse-and-keyboard and mobile touch interface with responsive HUD.
